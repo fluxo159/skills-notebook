@@ -22,16 +22,13 @@ body.inset header .top{padding-left:64px}
 .ttl{flex:1;app-region:drag;-webkit-app-region:drag;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h1{display:inline;font:inherit;font-weight:700;margin:0;color:var(--claude)}
 .ttl{display:flex;align-items:center;gap:8px}
-.pal{width:30px;height:25px;flex:none;fill:var(--claude)}
-.pal .book{fill:light-dark(#efe9da,#f5f4ef)}
-.pal .flip{fill:light-dark(#f7f2e6,#fffdf7);transform-box:fill-box;transform-origin:left center;animation:page 7s infinite}
-.pal .txt{fill:light-dark(#b9b2a0,#a8a396)}
-.pal .spine{fill:light-dark(#b9b2a0,#8f8a7e)}
-@keyframes page{0%,84%{transform:scaleX(1);opacity:1}91%{transform:scaleX(0)}98%{transform:scaleX(-1);opacity:1}100%{transform:scaleX(-1);opacity:0}}
-.pal .eye{fill:var(--bg);transition:transform .25s}
+.pal{width:32px;height:30px;flex:none;shape-rendering:crispEdges}
+.pal .eye{transition:transform .25s}
 .pal .lid{animation:wink 5s infinite;transform-origin:center;transform-box:fill-box}
 @keyframes wink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
-@media(prefers-reduced-motion:reduce){.pal .lid,.pal .flip{animation:none}.pal .eye{transition:none}}
+.pal .flip{transform-box:fill-box;transform-origin:left center;animation:page 7s infinite}
+@keyframes page{0%,84%{opacity:0;transform:scaleX(1)}85%{opacity:1;transform:scaleX(1)}92%{transform:scaleX(0)}98%{opacity:1;transform:scaleX(-1)}100%{opacity:0;transform:scaleX(-1)}}
+@media(prefers-reduced-motion:reduce){.pal .lid{animation:none}.pal .flip{display:none}.pal .eye{transition:none}}
 .dim{color:var(--dim)}
 button{font:inherit;color:var(--dim);background:none;border:0;border-radius:4px;padding:1px 3px;cursor:pointer;white-space:nowrap}
 button:hover{color:var(--ink);background:var(--hl)}
@@ -101,7 +98,7 @@ textarea{width:100%;font:inherit;font-size:16px;padding:4px 6px;border:1px solid
 <div class="wrap">
   <header>
     <div class="top">
-      <div class="ttl" title="Claude читает ваши скиллы"><svg class="pal" viewBox="0 0 12 10" aria-hidden="true"><rect x="1" y="0" width="10" height="6"/><rect x="3" y="8" width="1" height="1.2"/><rect x="8" y="8" width="1" height="1.2"/><g class="lid"><rect class="eye" x="3" y="2.6" width="1" height="1.2"/><rect class="eye" x="8" y="2.6" width="1" height="1.2"/></g><rect class="book" x="1" y="5" width="10" height="3"/><rect class="txt" x="1.8" y="5.9" width="3" height=".4"/><rect class="txt" x="1.8" y="6.9" width="2.4" height=".4"/><rect class="txt" x="7.2" y="5.9" width="3" height=".4"/><rect class="txt" x="7.2" y="6.9" width="2.4" height=".4"/><rect class="flip" x="6.1" y="5" width="4.9" height="3"/><rect class="spine" x="5.85" y="5" width=".3" height="3"/><rect x="0" y="5.2" width="1.3" height="2"/><rect x="10.7" y="5.2" width="1.3" height="2"/></svg><h1>skills</h1></div>
+      <div class="ttl" title="Краб читает ваши скиллы"><svg class="pal" viewBox="0 0 30 28" aria-hidden="true"></svg><h1>skills</h1></div>
       <span class="status" id="status" role="status"></span>
       <button class="b" id="refresh" title="Перечитать папки (⌘R)">обновить</button>
       <button class="b" id="gear" title="Настройки (⌘,)">⚙</button>
@@ -119,6 +116,26 @@ textarea{width:100%;font:inherit;font-size:16px;padding:4px 6px;border:1px solid
 {
 const $ = s => document.querySelector(s);
 const h = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'text') e.textContent = v; else e.setAttribute(k, v); } for (const c of kids.flat()) if (c != null && c !== false) e.append(c); return e; };
+// Reading crab on a 30×28 grid, drawn in the style of the savvy-progress crabs (MIT, johnnyvizz).
+const CLAY = '#D97757', INK = '#1F1E1D', LINE = '#B3AC9C';
+const CRAB = [
+  [7, 10, 16, 12, CLAY],
+  [7, 22, 2, 4, CLAY], [11, 22, 2, 4, CLAY], [17, 22, 2, 4, CLAY], [21, 22, 2, 4, CLAY],
+  [9, 13, 2, 2, INK, 'eye'], [19, 13, 2, 2, INK, 'eye'],
+  [4, 21, 22, 1, '#8A5A33'],
+  [5, 15, 10, 6, '#EFEADF'], [15, 15, 10, 6, '#F8F5EC'],
+  [14, 15, 2, 6, '#CFC8B6', 'cut'],
+  [6, 16, 7, 1, LINE, 'cut'], [6, 18, 5, 1, LINE, 'cut'], [17, 16, 7, 1, LINE, 'cut'], [17, 18, 6, 1, LINE, 'cut'],
+  [19, 21, 1, 3, '#C2412C'],
+  [15, 15, 10, 6, '#FFFDF7', 'flip'],
+  [2, 16, 4, 4, CLAY], [24, 16, 4, 4, CLAY]
+];
+{
+  const rect = ([x, y, w, h, c, k]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"${k === 'eye' || k === 'flip' ? ` class="${k}"` : ''}/>`;
+  const eyes = CRAB.filter(r => r[5] === 'eye').map(rect).join('');
+  let done = false;
+  document.querySelector('.pal').innerHTML = CRAB.map(r => r[5] === 'eye' ? (done ? '' : (done = true, `<g class="lid">${eyes}</g>`)) : rect(r)).join('');
+}
 const STATE_FILE = '~/.claude/skills-notebook.json';
 const DEMO = [
   ['caveman', 'Terse caveman voice: answer first, fluff gone, every technical fact kept. Use for /caveman, "caveman mode", "talk like caveman", "be brief", "less tokens". Stays on until "stop caveman" or "normal mode".'],
@@ -383,25 +400,16 @@ async function toggle() {
   $('#q').focus(); $('#q').select();
 }
 function drawIcon(size, tray) {
-  // mini Claude reading a book, on the same 12×10 grid as the header mascot
+  // the reading crab from the header; the menu-bar version is a black template with eyes and lines cut out
   const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');
-  const u = tray ? size / 12 : size * 0.055, ox = (size - 12 * u) / 2, oy = (size - 10 * u) / 2 + (tray ? 0 : size * 0.02);
-  const R = (col, rx, ry, rw, rh) => { x.fillStyle = col; x.fillRect(ox + rx * u, oy + ry * u, rw * u, rh * u); };
+  const u = tray ? size / 30 : size * 0.026, ox = (size - 30 * u) / 2, oy = (size - 28 * u) / 2 + (tray ? 0 : size * 0.02);
+  const R = (col, [rx, ry, rw, rh]) => { x.fillStyle = col; x.fillRect(ox + rx * u, oy + ry * u, rw * u, rh * u); };
   if (!tray) { x.fillStyle = '#262624'; x.beginPath(); x.roundRect(size * 0.06, size * 0.06, size * 0.88, size * 0.88, size * 0.2); x.fill(); }
-  const body = tray ? '#000' : '#d77757';
-  R(body, 1, 0, 10, 6); R(body, 3, 8, 1, 1.2); R(body, 8, 8, 1, 1.2);
-  if (tray) {
-    R('#000', 1, 5, 10, 3); R('#000', 0, 5.2, 1.3, 2); R('#000', 10.7, 5.2, 1.3, 2);
-    x.globalCompositeOperation = 'destination-out';
-    R('#000', 3, 2.6, 1, 1.2); R('#000', 8, 2.6, 1, 1.2); R('#000', 5.75, 5, .5, 3);
-    R('#000', 1.8, 5.9, 3, .5); R('#000', 1.8, 6.9, 2.4, .5); R('#000', 7.2, 5.9, 3, .5); R('#000', 7.2, 6.9, 2.4, .5);
-    x.globalCompositeOperation = 'source-over';
-  } else {
-    R('#262624', 3, 2.6, 1, 1.2); R('#262624', 8, 2.6, 1, 1.2);
-    R('#f5f4ef', 1, 5, 10, 3); R('#fffdf7', 6.1, 5, 4.9, 3); R('#8f8a7e', 5.85, 5, .3, 3);
-    R('#a8a396', 1.8, 5.9, 3, .4); R('#a8a396', 1.8, 6.9, 2.4, .4); R('#a8a396', 7.2, 5.9, 3, .4); R('#a8a396', 7.2, 6.9, 2.4, .4);
-    R(body, 0, 5.2, 1.3, 2); R(body, 10.7, 5.2, 1.3, 2);
-  }
+  const solid = CRAB.filter(r => r[5] !== 'flip');
+  if (!tray) { solid.forEach(r => R(r[4], r)); return c.toDataURL('image/png'); }
+  solid.filter(r => r[5] !== 'eye' && r[5] !== 'cut').forEach(r => R('#000', r));
+  x.globalCompositeOperation = 'destination-out';
+  solid.filter(r => r[5] === 'eye' || r[5] === 'cut').forEach(r => R('#000', r));
   return c.toDataURL('image/png');
 }
 function setupTray() { desktop.tray.set({ icon: drawIcon(36, true), toolTip: 'Cmd+Shift+K — показать или спрятать', click: toggle }).catch(() => {}); }
@@ -420,7 +428,7 @@ function applyWindow() {
   document.addEventListener('pointerover', e => {
     const n = e.target.closest('.node'); if (!n) { look(0, 0); return; }
     const a = pal.getBoundingClientRect(), b = n.getBoundingClientRect();
-    look(Math.max(-.6, Math.min(.6, (b.left + 40 - a.left - a.width / 2) / 120)), 0);
+    look(Math.max(-1, Math.min(1, (b.left + 40 - a.left - a.width / 2) / 120)), 0);
   });
   
 }
