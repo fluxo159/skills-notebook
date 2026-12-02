@@ -383,11 +383,25 @@ async function toggle() {
   $('#q').focus(); $('#q').select();
 }
 function drawIcon(size, tray) {
-  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); const u = size / 256;
-  if (!tray) { x.fillStyle = '#1c1c1c'; x.beginPath(); x.roundRect(16 * u, 16 * u, 224 * u, 224 * u, 52 * u); x.fill(); }
-  x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = (tray ? 30 : 22) * u;
-  x.strokeStyle = tray ? '#000' : '#ffa340'; x.beginPath(); x.moveTo(70 * u, 82 * u); x.lineTo(124 * u, 128 * u); x.lineTo(70 * u, 174 * u); x.stroke();
-  x.strokeStyle = tray ? '#000' : '#e8e8e8'; x.beginPath(); x.moveTo(140 * u, 178 * u); x.lineTo(192 * u, 178 * u); x.stroke();
+  // mini Claude reading a book, on the same 12×10 grid as the header mascot
+  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');
+  const u = tray ? size / 12 : size * 0.055, ox = (size - 12 * u) / 2, oy = (size - 10 * u) / 2 + (tray ? 0 : size * 0.02);
+  const R = (col, rx, ry, rw, rh) => { x.fillStyle = col; x.fillRect(ox + rx * u, oy + ry * u, rw * u, rh * u); };
+  if (!tray) { x.fillStyle = '#262624'; x.beginPath(); x.roundRect(size * 0.06, size * 0.06, size * 0.88, size * 0.88, size * 0.2); x.fill(); }
+  const body = tray ? '#000' : '#d77757';
+  R(body, 1, 0, 10, 6); R(body, 3, 8, 1, 1.2); R(body, 8, 8, 1, 1.2);
+  if (tray) {
+    R('#000', 1, 5, 10, 3); R('#000', 0, 5.2, 1.3, 2); R('#000', 10.7, 5.2, 1.3, 2);
+    x.globalCompositeOperation = 'destination-out';
+    R('#000', 3, 2.6, 1, 1.2); R('#000', 8, 2.6, 1, 1.2); R('#000', 5.75, 5, .5, 3);
+    R('#000', 1.8, 5.9, 3, .5); R('#000', 1.8, 6.9, 2.4, .5); R('#000', 7.2, 5.9, 3, .5); R('#000', 7.2, 6.9, 2.4, .5);
+    x.globalCompositeOperation = 'source-over';
+  } else {
+    R('#262624', 3, 2.6, 1, 1.2); R('#262624', 8, 2.6, 1, 1.2);
+    R('#f5f4ef', 1, 5, 10, 3); R('#fffdf7', 6.1, 5, 4.9, 3); R('#8f8a7e', 5.85, 5, .3, 3);
+    R('#a8a396', 1.8, 5.9, 3, .4); R('#a8a396', 1.8, 6.9, 2.4, .4); R('#a8a396', 7.2, 5.9, 3, .4); R('#a8a396', 7.2, 6.9, 2.4, .4);
+    R(body, 0, 5.2, 1.3, 2); R(body, 10.7, 5.2, 1.3, 2);
+  }
   return c.toDataURL('image/png');
 }
 function setupTray() { desktop.tray.set({ icon: drawIcon(36, true), toolTip: 'Cmd+Shift+K — показать или спрятать', click: toggle }).catch(() => {}); }
