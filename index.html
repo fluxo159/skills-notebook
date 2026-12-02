@@ -1,0 +1,448 @@
+<title>Блокнот скиллов</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "menu-bar", "shortcuts", "overlay"]}</script>
+<style>
+/* VOICE work: a terminal `tree` listing you can click, minimal
+   IDEA the output of `tree ~/.claude/skills` with comments after ← arrows, like the owner's sketch
+   PICTURE the tree itself: one root per scope (global, each project, plugins), branches are skills
+   COLOUR Claude Code palette: #262624 / #FAF9F5 ground, Claude orange #D77757 for brand and folders, lavender blue for selection, amber for attention (new, duplicate)
+   TYPE SF Mono 13px like Claude Code in macOS Terminal; weight for names
+   LAYOUT one column: prompt header, tabs, then the tree; expanded node continues under the │ rail */
+:root{color-scheme:light dark;--bg:light-dark(#faf9f5,#262624);--ink:light-dark(#141413,#f5f4ef);--dim:light-dark(#666666,#999999);--rail:light-dark(#d1cfc5,#4a4945);--hl:light-dark(#f0eee6,#30302e);--claude:#d77757;--blue:light-dark(#5769f7,#b1b9f9);--orange:light-dark(#966c1e,#ffc107);--field:light-dark(#fff,#1f1e1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:13px/1.55 "SF Mono",SFMono-Regular,ui-monospace,Menlo,Monaco,Consolas,monospace;margin:0;overflow-x:clip}
+.wrap{max-width:460px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 24px max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:0;z-index:2;background:var(--bg);padding-bottom:8px;app-region:drag;-webkit-app-region:drag}
+header *{app-region:no-drag;-webkit-app-region:no-drag}
+body.inset header .top{padding-left:64px}
+.top{display:flex;align-items:center;gap:4px;height:48px}
+.ttl{flex:1;app-region:drag;-webkit-app-region:drag;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1{display:inline;font:inherit;font-weight:700;margin:0;color:var(--claude)}
+.ttl{display:flex;align-items:center;gap:8px}
+.pal{width:30px;height:25px;flex:none;fill:var(--claude)}
+.pal .book{fill:light-dark(#efe9da,#f5f4ef)}
+.pal .flip{fill:light-dark(#f7f2e6,#fffdf7);transform-box:fill-box;transform-origin:left center;animation:page 7s infinite}
+.pal .txt{fill:light-dark(#b9b2a0,#a8a396)}
+.pal .spine{fill:light-dark(#b9b2a0,#8f8a7e)}
+@keyframes page{0%,84%{transform:scaleX(1);opacity:1}91%{transform:scaleX(0)}98%{transform:scaleX(-1);opacity:1}100%{transform:scaleX(-1);opacity:0}}
+.pal .eye{fill:var(--bg);transition:transform .25s}
+.pal .lid{animation:wink 5s infinite;transform-origin:center;transform-box:fill-box}
+@keyframes wink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@media(prefers-reduced-motion:reduce){.pal .lid,.pal .flip{animation:none}.pal .eye{transition:none}}
+.dim{color:var(--dim)}
+button{font:inherit;color:var(--dim);background:none;border:0;border-radius:4px;padding:1px 3px;cursor:pointer;white-space:nowrap}
+button:hover{color:var(--ink);background:var(--hl)}
+button.b::before{content:"["}button.b::after{content:"]"}
+button.primary{color:var(--bg);background:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.node:focus-visible{outline:1px solid var(--blue);outline-offset:1px}
+.spin{animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.prompt{display:flex;align-items:center;gap:8px;border:1px solid var(--rail);border-radius:6px;padding:4px 10px}
+.prompt:focus-within{border-color:var(--dim)}
+.prompt span{color:var(--dim)}
+#q{flex:1;font:inherit;font-size:16px;line-height:1.3;padding:2px 0;border:0;background:none;color:var(--ink);caret-color:var(--claude);outline:0}
+@media(min-width:1px){#q{font-size:13px}}
+.newbar{display:flex;gap:8px;margin-top:6px;color:var(--orange)}
+.newbar span{flex:1}
+.newbar button{color:var(--orange)}
+.status{color:var(--dim);white-space:nowrap}
+.banner{margin-top:8px;color:var(--dim);display:grid;gap:4px}
+.banner p{margin:0}
+.banner p::before{content:"# "}
+.root{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.root b{color:var(--claude);font-weight:700;overflow-wrap:anywhere}
+.root i{font-style:normal;color:var(--dim)}
+.empty{color:var(--dim);padding-left:4ch}
+.empty::before{content:"└── "}
+.node{position:relative;padding:1px 0 1px 4ch;cursor:pointer;border-radius:3px}
+.node::before{content:"├── ";position:absolute;left:0;top:1px;color:var(--rail)}
+.node.last::before{content:"└── "}
+.node:not(.last)::after{content:"";position:absolute;left:calc(.5ch - .5px);top:1.7em;bottom:-1px;width:1px;background:var(--rail)}
+.node:hover{background:var(--hl)}
+.node.open{background:var(--hl);cursor:default}
+.node.open .line{cursor:pointer}
+.line{display:flex;align-items:baseline;gap:8px}
+.name{font-weight:700;overflow-wrap:anywhere}
+.node.open .name{color:var(--blue)}
+.sp{flex:1}
+.tag{color:var(--dim)}
+.tag.new,.tag.dup{color:var(--orange)}
+.cp{padding:0 4px}
+.note{white-space:pre-wrap}
+.note::before{content:"✎ ";color:var(--claude)}
+.desc{color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.desc::before{content:"# "}
+.node.open .desc{display:block}
+.more{display:grid;gap:4px;margin-top:4px;padding-bottom:4px}
+.cmd{overflow-wrap:anywhere}
+.cmd::before{content:"$ ";color:var(--dim)}
+.path{color:var(--dim);overflow-wrap:anywhere}
+textarea{width:100%;font:inherit;font-size:16px;padding:4px 6px;border:1px solid var(--rail);border-radius:4px;background:var(--field);color:var(--ink);resize:vertical;min-height:48px}
+@media(min-width:1px){textarea{font-size:13px}}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.settings{margin-top:12px;display:grid;gap:6px;padding:8px 0;border-top:1px dashed var(--rail);border-bottom:1px dashed var(--rail)}
+.settings h2{font:inherit;font-weight:700;margin:6px 0 0}
+.settings h2::before{content:"## ";color:var(--dim)}
+.switch{display:flex;align-items:center;gap:8px}
+.plist{display:grid;gap:2px}
+.pitem{display:flex;align-items:baseline;gap:8px}
+.pitem span{flex:1;overflow-wrap:anywhere}
+.pitem small{font-size:inherit;color:var(--dim)}
+.addp{display:flex;gap:8px;align-items:center}
+.addp input{flex:1;font:inherit;padding:2px 6px;border:1px solid var(--rail);border-radius:4px;background:var(--field);color:var(--ink)}
+.hint{color:var(--dim);margin:0}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:4px 10px;border-radius:4px}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="top">
+      <div class="ttl" title="Claude читает ваши скиллы"><svg class="pal" viewBox="0 0 12 10" aria-hidden="true"><rect x="1" y="0" width="10" height="6"/><rect x="3" y="8" width="1" height="1.2"/><rect x="8" y="8" width="1" height="1.2"/><g class="lid"><rect class="eye" x="3" y="2.6" width="1" height="1.2"/><rect class="eye" x="8" y="2.6" width="1" height="1.2"/></g><rect class="book" x="1" y="5" width="10" height="3"/><rect class="txt" x="1.8" y="5.9" width="3" height=".4"/><rect class="txt" x="1.8" y="6.9" width="2.4" height=".4"/><rect class="txt" x="7.2" y="5.9" width="3" height=".4"/><rect class="txt" x="7.2" y="6.9" width="2.4" height=".4"/><rect class="flip" x="6.1" y="5" width="4.9" height="3"/><rect class="spine" x="5.85" y="5" width=".3" height="3"/><rect x="0" y="5.2" width="1.3" height="2"/><rect x="10.7" y="5.2" width="1.3" height="2"/></svg><h1>skills</h1></div>
+      <span class="status" id="status" role="status"></span>
+      <button class="b" id="refresh" title="Перечитать папки (⌘R)">обновить</button>
+      <button class="b" id="gear" title="Настройки (⌘,)">⚙</button>
+    </div>
+    <label class="prompt"><span>&gt;</span><input id="q" type="search" placeholder="поиск" autocomplete="off" aria-label="Поиск"></label>
+    <div class="newbar" id="newbar" hidden><span id="newtxt"></span><button class="b" id="readall">отметить прочитанным</button></div>
+  </header>
+  <div id="banner"></div>
+  <div id="settings" class="settings" hidden></div>
+  <main id="list"></main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script type="module">
+{
+const $ = s => document.querySelector(s);
+const h = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'text') e.textContent = v; else e.setAttribute(k, v); } for (const c of kids.flat()) if (c != null && c !== false) e.append(c); return e; };
+const STATE_FILE = '~/.claude/skills-notebook.json';
+const DEMO = [
+  ['caveman', 'Terse caveman voice: answer first, fluff gone, every technical fact kept. Use for /caveman, "caveman mode", "talk like caveman", "be brief", "less tokens". Stays on until "stop caveman" or "normal mode".'],
+  ['find-skills', 'Helps users discover and install agent skills when they ask questions like "how do I do X", "find a skill for X", "is there a skill that can...", or express interest in extending capabilities.'],
+  ['grill-me', 'A relentless interview to sharpen a plan or design.'],
+  ['grilling', "Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases."],
+  ['impeccable', 'Use when the user wants to design, redesign, shape, critique, audit, polish, simplify, harden, animate, or otherwise improve a frontend interface: websites, landing pages, dashboards, product UI, components, forms, settings, onboarding, empty states, and native iOS or Android screens.'],
+  ['modern-web-guidance', 'Search tool for modern web development best practices. MANDATORY: Execute FIRST for all HTML/CSS and clientside JS tasks. Web APIs evolve rapidly and training weights contain obsolete patterns.']
+];
+const DEMO_PROJ = '~/Projects/cv';
+const DEMO_RU = {
+  'g|caveman': ['Отвечает очень коротко: сразу суть, без лишних слов.', 'Включает «пещерный» стиль: ответ сразу, без воды, но все технические факты сохраняются. Запуск: /caveman или слова «будь короче», «меньше слов». Работает, пока не скажете «stop caveman» или «normal mode».'],
+  'g|find-skills': ['Ищет и ставит новые скиллы, когда нужна новая возможность.', 'Помогает найти и установить скиллы для Claude. Пригодится, когда спрашиваете «как сделать X», «есть ли скилл для X» или хотите научить Claude чему-то новому.'],
+  'g|grill-me': ['Подробно расспрашивает по плану, чтобы его улучшить.', 'Настойчивое интервью, которое доводит план или дизайн до ясности: Claude задаёт вопросы, пока всё не будет решено. Запускается только вручную, командой /grill-me.'],
+  'g|grilling': ['Проверяет план или решение на прочность вопросами.', 'Claude настойчиво расспрашивает о плане, решении или идее, чтобы найти слабые места. Срабатывает, когда хотите проверить свои мысли или просите «устроить допрос».'],
+  'g|impeccable': ['Улучшает дизайн сайтов и приложений: вид, удобство, тексты.', 'Для работы над интерфейсом: сайты, лендинги, панели, формы, настройки, экраны iOS и Android. Разбирает удобство, порядок элементов, сетку, шрифты, цвет, анимацию, тексты и доступность, помогает оформить дизайн-систему. Не для серверного кода.'],
+  'g|modern-web-guidance': ['Подсказывает современные приёмы HTML, CSS и JavaScript.', 'Поиск свежих правил веб-разработки. Claude вызывает его первым в задачах с HTML, CSS и JavaScript в браузере: окна, таблицы, тёмная тема, формы, анимации, скорость, безопасность. Не нужен для сервера, баз данных и скриптов.'],
+  [`p:${DEMO_PROJ}|resume-review`]: ['Проверяет резюме как рекрутер и как система отбора ATS.', 'Разбирает резюме глазами профессионального составителя и системы отбора ATS: оценка от 0 до 100, уровень кандидата, что работает и что нет, главные исправления, пункты «было → стало» и недостающие ключевые слова. Особенно силён для DevOps, SRE и облачных инженеров.']
+};
+const DEMO_SKILLS = [
+  ...DEMO.map(([name, description]) => ({ key: 'g|' + name, name, description, scope: 'global', group: 'Глобальные', label: 'Глобальный', cmd: name, path: `~/.claude/skills/${name}/SKILL.md` })),
+  { key: `p:${DEMO_PROJ}|resume-review`, name: 'resume-review', description: 'Review a resume like a professional resume writer AND an ATS — ATS score (0-100), level detection, what works and what fails, priority fixes, before→after bullet rewrites and missing keywords.', scope: 'project', group: 'cv', label: 'cv', cmd: 'resume-review', path: `${DEMO_PROJ}/.claude/skills/resume-review/SKILL.md` }
+];
+
+let desktop = null, sample = null, mode = 'demo', perms = {};
+let state = { notes: {}, summaries: {}, full: {}, projects: [], known: null, newKeys: [], manual: '' };
+let skills = [], filter = 'all', query = '', openKey = null, scanning = false;
+
+const status = (msg, ms) => { const t = $('#status'); t.textContent = msg; clearTimeout(status.t); if (ms) status.t = setTimeout(() => t.textContent = '', ms); };
+const toast = msg => { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 1600); };
+let saveT;
+const save = () => { clearTimeout(saveT); saveT = setTimeout(async () => {
+  const json = JSON.stringify(state, null, 2);
+  if (mode === 'app' && perms['full-access'] === 'granted') { try { await desktop.fs.writeFile(STATE_FILE, json, 'utf8'); } catch (e) { toast('Не удалось сохранить: ' + e.message); } }
+  else { try { localStorage.setItem('sn-state', json); } catch {} }
+}, 400); };
+
+function frontmatter(txt) {
+  const m = txt.match(/^﻿?---\r?\n([\s\S]*?)\r?\n---/); if (!m) return {};
+  const L = m[1].split(/\r?\n/), o = {};
+  for (let i = 0; i < L.length; i++) {
+    const k = L[i].match(/^([A-Za-z_][\w-]*):\s*(.*)$/); if (!k) continue;
+    let v = k[2].trim();
+    if (/^[>|][+-]?$/.test(v)) { const fold = v[0] === '>', buf = []; while (i + 1 < L.length && (/^\s/.test(L[i + 1]) || L[i + 1] === '')) buf.push(L[++i].trim()); v = buf.join(fold ? ' ' : '\n').trim(); }
+    else if (/^(".*"|'.*')$/.test(v)) v = v.slice(1, -1);
+    else while (i + 1 < L.length && /^\s+\S/.test(L[i + 1])) v += ' ' + L[++i].trim();
+    o[k[1]] = v;
+  }
+  return o;
+}
+
+async function scanDir(dir, meta) {
+  const out = []; let ents = [];
+  try { ents = await desktop.fs.readdir(dir); } catch { return out; }
+  for (const e of ents) {
+    if (!(e.isDirectory || e.isSymbolicLink) || e.name.startsWith('.')) continue;
+    const p = `${dir}/${e.name}/SKILL.md`;
+    try {
+      const f = frontmatter(await desktop.fs.readFile(p, 'utf8'));
+      const name = f.name || e.name;
+      out.push({ ...meta, key: meta.keyBase + '|' + name, name, description: f.description || 'Без описания', path: p, cmd: meta.cmdPrefix ? meta.cmdPrefix + ':' + name : name });
+    } catch {}
+  }
+  return out;
+}
+async function findPluginSkillDirs(root) {
+  const found = []; let visits = 0;
+  const walk = async (dir, depth, segs) => {
+    if (depth > 7 || visits++ > 3000) return;
+    let ents = []; try { ents = await desktop.fs.readdir(dir); } catch { return; }
+    for (const e of ents) {
+      if (!e.isDirectory || /^(node_modules|\.git)$/.test(e.name)) continue;
+      if (e.name === 'skills') found.push({ dir: `${dir}/skills`, plugin: segs[1] || segs[0] || 'плагин' });
+      else await walk(`${dir}/${e.name}`, depth + 1, [...segs, e.name]);
+    }
+  };
+  await walk(root, 0, []);
+  return found;
+}
+const baseName = p => p.replace(/\/+$/, '').split('/').pop();
+
+async function scan(auto) {
+  if (scanning) return; scanning = true; $('#refresh').disabled = true; $('#refresh').classList.add('spin'); status('читаю…');
+  try {
+    let list = await scanDir('~/.claude/skills', { scope: 'global', group: 'Глобальные', label: 'Глобальный', keyBase: 'g' });
+    for (const p of state.projects) { const n = baseName(p); list.push(...await scanDir(`${p}/.claude/skills`, { scope: 'project', group: n, label: n, keyBase: 'p:' + p, project: p })); }
+    for (const d of await findPluginSkillDirs('~/.claude/plugins/cache')) list.push(...await scanDir(d.dir, { scope: 'plugin', group: 'Плагины', label: d.plugin, keyBase: 'pl:' + d.plugin, cmdPrefix: d.plugin }));
+    const seen = new Set(); skills = list.filter(s => !seen.has(s.key) && seen.add(s.key));
+    const keys = skills.map(s => s.key);
+    if (state.known == null) state.known = keys;
+    else { const known = new Set(state.known); const fresh = keys.filter(k => !known.has(k)); state.newKeys = [...new Set([...state.newKeys, ...fresh])].filter(k => keys.includes(k)); state.known = [...new Set([...state.known, ...keys])]; }
+    save(); render(); status('');
+    const need = skills.filter(s => !state.full[s.key]);
+    if (need.length && sample) summarize(need, auto);
+  } finally { scanning = false; $('#refresh').disabled = false; $('#refresh').classList.remove('spin'); }
+}
+
+const sampleError = c => ({ not_granted: 'Доступ к Claude не разрешён', rate_limited: 'Лимит запросов, попробуйте позже', session_expired: 'Войдите в Claude заново', sampling_disabled: 'Claude недоступен для аккаунта' }[c] || 'Не получилось, попробуйте ещё раз');
+async function summarize(list) {
+  list.forEach(s => s.busy = true); render();
+  for (let i = 0; i < list.length; i += 8) {
+    const part = list.slice(i, i + 8);
+    const items = part.map((s, j) => ({ key: 's' + j, name: s.name, description: s.description.slice(0, 2000) }));
+    try {
+      const out = await sample.json('Переведи описания скиллов Claude Code на простой русский язык для человека, который не знает английского. Для каждого скилла дай "short" — одну фразу до 90 символов: что делает и когда пригодится; и "full" — понятный пересказ всего описания в 2–4 предложениях. Без англицизмов; команды вроде /caveman и названия технологий оставь как есть. Ответь только JSON-объектом {"<key>": {"short": "...", "full": "..."}}.\n\n' + JSON.stringify(items), { modelTier: 'quick' });
+      for (const [j, s] of part.entries()) { const v = out?.['s' + j]; if (v && typeof v.short === 'string') { state.summaries[s.key] = v.short.trim().slice(0, 200); state.full[s.key] = String(v.full || v.short).trim().slice(0, 1500); } }
+      save();
+    } catch (e) { if (e?.code === 'not_granted' || e?.code === 'sampling_disabled') sample = null; if (e?.code !== 'cancelled') toast(sampleError(e?.code)); break; }
+    finally { part.forEach(s => s.busy = false); render(); }
+  }
+  list.forEach(s => s.busy = false); render();
+}
+
+function manualSkills() {
+  return (state.manual || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^\/?([^\s:—–-][^:—–]*?)\s*(?::|—|–| - )\s*(.+)$/); const name = (m ? m[1] : l).trim();
+    return { key: 'm|' + name, name, description: m ? m[2] : 'Без описания', scope: 'manual', group: 'Вставлено вручную', label: 'Вручную', cmd: name, path: '' };
+  });
+}
+
+const shortPath = p => p.replace(/^\/Users\/[^/]+/, '~');
+function render() {
+  const all = [...skills, ...(mode === 'app' && perms['full-access'] !== 'granted' ? manualSkills() : [])];
+  const newN = all.filter(s => state.newKeys.includes(s.key)).length;
+  $('#newbar').hidden = !newN; $('#newtxt').textContent = `! ${newN} ${plural(newN, 'новый', 'новых', 'новых')}`;
+  const globals = new Set(all.filter(s => s.scope === 'global').map(s => s.name));
+  const projNames = new Set(all.filter(s => s.scope === 'project').map(s => s.name));
+  const q = query.toLowerCase();
+  const vis = all.filter(s => (filter === 'all' || s.scope === filter) && (!q || [s.name, s.description, state.summaries[s.key], state.notes[s.key]].some(x => (x || '').toLowerCase().includes(q))));
+  const groups = [];
+  const add = (root, what, items, emptyText) => { if (items.length || (emptyText && !q)) groups.push({ root, what, items, emptyText }); };
+  if (filter === 'all' || filter === 'global') add('~/.claude/skills/', 'глобальные', vis.filter(s => s.scope === 'global'), 'пусто');
+  if (filter === 'all' || filter === 'project') {
+    const projs = mode === 'demo' ? [DEMO_PROJ] : state.projects;
+    for (const p of projs) add(baseName(p) + '/.claude/skills/', 'только в ' + baseName(p), vis.filter(s => s.scope === 'project' && (s.project === p || mode === 'demo')), 'пусто');
+    if (filter === 'project' && !projs.length) groups.push({ root: 'проекты/', what: 'не добавлены', items: [], emptyText: 'добавьте папки в ⚙' });
+  }
+  if (filter === 'all' || filter === 'plugin') add('~/.claude/plugins/', 'плагины', vis.filter(s => s.scope === 'plugin'), 'плагинных скиллов нет');
+  if (filter === 'all') add('вручную/', 'вручную', vis.filter(s => s.scope === 'manual'), null);
+  const list = $('#list'); list.replaceChildren();
+  for (const g of groups) {
+    list.append(h('div', { class: 'root' }, h('b', { text: g.root }), h('i', { text: g.what })));
+    if (!g.items.length) list.append(h('div', { class: 'empty', text: g.emptyText || 'ничего не найдено' }));
+    g.items.forEach((s, i) => list.append(node(s, i === g.items.length - 1, globals, projNames)));
+  }
+  if (!groups.length) list.append(h('div', { class: 'root' }, h('i', { text: '# ничего не найдено' })));
+}
+const plural = (n, a, b, c) => { const m = n % 10, t = n % 100; return m === 1 && t !== 11 ? a : m >= 2 && m <= 4 && (t < 12 || t > 14) ? b : c; };
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function slide(m, show, done) {
+  if (!m || calm.matches) { done?.(); return; }
+  const cs = getComputedStyle(m), full = { height: m.scrollHeight + 'px', opacity: 1, marginTop: cs.marginTop, paddingBottom: cs.paddingBottom };
+  const zero = { height: '0px', opacity: 0, marginTop: '0px', paddingBottom: '0px' };
+  m.style.overflow = 'hidden';
+  m.animate(show ? [zero, full] : [full, zero], { duration: show ? 200 : 170, easing: show ? 'ease-out' : 'ease-in', fill: show ? 'none' : 'forwards' })
+    .onfinish = () => { m.style.overflow = ''; done?.(); };
+}
+function expand(key) { openKey = key; render(); slide(document.querySelector('.node.open .more'), true); }
+function collapse(el) { if (el.dataset.closing) return; el.dataset.closing = '1'; slide(el.querySelector('.more'), false, () => { openKey = null; render(); }); }
+function node(s, last, globals, projNames) {
+  const open = openKey === s.key, isNew = state.newKeys.includes(s.key);
+  const dup = (s.scope === 'global' && projNames.has(s.name)) || (s.scope === 'project' && globals.has(s.name));
+  const note = state.notes[s.key], ru = state.summaries[s.key];
+  const copy = h('button', { class: 'b', title: 'Скопировать /' + s.cmd, onclick: async ev => { ev.stopPropagation(); const b = ev.currentTarget; try { await navigator.clipboard.writeText('/' + s.cmd); b.textContent = 'скопировано'; } catch { b.textContent = 'не вышло'; } setTimeout(() => b.textContent = 'копировать', 1500); } }, 'копировать');
+  const el = h('div', { class: 'node' + (last ? ' last' : '') + (open ? ' open' : ''), tabindex: '0', role: 'button', 'aria-expanded': String(open) },
+    h('div', { class: 'line' }, h('span', { class: 'name', text: s.name }),
+      s.scope === 'plugin' && h('span', { class: 'tag', text: s.label }),
+      isNew && h('span', { class: 'tag new', text: '[новый]' }),
+      dup && h('span', { class: 'tag dup', title: s.scope === 'project' ? 'Внутри проекта эта версия перекрывает глобальную' : 'В проекте есть своя версия, она там главнее', text: '[в двух местах]' }),
+    ),
+    note && h('div', { class: 'note', text: note }),
+    h('div', { class: 'desc', text: ru || (s.busy ? 'перевожу на русский…' : s.description) }));
+  el.addEventListener('click', e => { if (e.target.closest('button,textarea')) return; if (open) { if (e.target.closest('.line')) collapse(el); return; } expand(s.key); });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === el) open ? collapse(el) : expand(s.key); });
+  if (open) {
+    const ta = h('textarea', { id: 'note-' + s.key, placeholder: '✎ когда и как я его использую…', 'aria-label': 'Мои заметки' }); ta.value = note || '';
+    ta.addEventListener('input', () => { if (ta.value.trim()) state.notes[s.key] = ta.value; else delete state.notes[s.key]; save(); });
+    ta.addEventListener('change', render);
+    const acts = h('div', { class: 'acts' }, copy,
+      sample && h('button', { class: 'b', onclick: () => summarize([s]) }, s.busy ? 'перевожу…' : ru ? 'перевести заново' : 'перевести на русский'),
+      mode === 'app' && perms['full-access'] === 'granted' && s.path && h('button', { class: 'b', onclick: () => desktop.shell.showItemInFolder(s.path).catch(() => toast('Не удалось открыть Finder')) }, 'в finder'),
+      h('button', { class: 'b', onclick: () => collapse(el) }, 'свернуть'));
+    if (s.busy) acts.children[1].disabled = true;
+    el.append(h('div', { class: 'more' },
+      ru && h('div', { class: 'desc', text: state.full[s.key] || ru }),
+      h('div', { class: 'cmd', text: '/' + s.cmd }),
+      s.path && h('div', { class: 'path', text: shortPath(s.path) }),
+      ta, acts));
+  }
+  return el;
+}
+
+function renderSettings() {
+  const box = $('#settings'); box.replaceChildren(); box.style.justifyItems = 'start';
+  const onTop = (() => { try { return localStorage.getItem('sn-ontop') === '1'; } catch { return false; } })();
+  const sw = h('input', { type: 'checkbox', id: 'ontop' }); sw.checked = onTop; sw.disabled = mode !== 'app';
+  sw.addEventListener('change', async () => {
+    if (sw.checked) { const st = await desktop.permissions.request(['overlay']).catch(() => ({})); if (st.overlay !== 'granted') { sw.checked = false; toast('Нет разрешения на окно поверх всех'); return; } }
+    try { localStorage.setItem('sn-ontop', sw.checked ? '1' : '0'); } catch {}
+    toast('Окно перезагрузится'); applyWindow();
+  });
+  box.append(h('h2', { text: 'Окно' }), h('label', { class: 'switch' }, sw, 'поверх всех окон'), mode !== 'app' ? h('p', { class: 'hint', text: 'работает в установленном приложении' }) : h('p', { class: 'hint', text: '⌘⇧K или значок в строке меню — показать/спрятать' }));
+  box.append(h('h2', { text: 'Мои проекты' }));
+  const pl = h('div', { class: 'plist' });
+  for (const p of state.projects) pl.append(h('div', { class: 'pitem' }, h('span', { text: baseName(p) }, ' ', h('small', { text: p })), h('button', { class: 'b', onclick: () => { state.projects = state.projects.filter(x => x !== p); save(); renderSettings(); scan(); } }, 'убрать')));
+  if (!state.projects.length) pl.append(h('p', { class: 'hint', text: 'пока нет — добавьте из подсказок или впишите путь' }));
+  box.append(pl);
+  const inp = h('input', { id: 'ppath', placeholder: '~/путь/к/проекту', autocomplete: 'off' });
+  const addP = async p => { p = p.trim().replace(/\/+$/, ''); if (!p || state.projects.includes(p)) return; if (mode === 'app' && !(await desktop.fs.exists(p).catch(() => false))) { toast('Папка не найдена'); return; } state.projects.push(p); save(); renderSettings(); scan(); };
+  box.append(h('form', { class: 'addp', onsubmit: e => { e.preventDefault(); addP(inp.value); } }, inp, h('button', { class: 'b', type: 'submit' }, 'добавить')));
+  const sug = h('div', { class: 'plist' }); box.append(sug);
+  if (mode === 'app' && perms['full-access'] === 'granted') suggestions().then(list => { const l = list.filter(p => !state.projects.includes(p)); if (l.length) sug.append(h('p', { class: 'hint', text: 'найдены проекты со скиллами:' })); for (const p of l) sug.append(h('div', { class: 'pitem' }, h('span', { text: baseName(p) }, ' ', h('small', { text: p })), h('button', { class: 'b', onclick: () => addP(p) }, 'добавить'))); });
+  box.append(h('p', { class: 'hint', text: `данные: ${STATE_FILE}` }));
+  if (mode === 'app') box.append(h('button', { class: 'b', onclick: () => desktop.permissions.manage().catch(() => toast('Откройте Permissions в меню приложения')) }, 'разрешения приложения'));
+}
+async function suggestions() {
+  const cands = new Set();
+  try { const j = JSON.parse(await desktop.fs.readFile('~/.claude.json', 'utf8')); Object.keys(j.projects || {}).forEach(p => cands.add(p)); } catch {}
+  // also look two levels inside each known Claude Code project (workspaces with nested projects)
+  let budget = 400;
+  const kids = async d => { try { return (await desktop.fs.readdir(d)).filter(e => e.isDirectory && !/^(\.|node_modules$)/.test(e.name)).map(e => `${d}/${e.name}`); } catch { return []; } };
+  for (const root of [...cands]) for (const a of await kids(root)) { if (--budget < 0) break; cands.add(a); for (const b of await kids(a)) { if (--budget < 0) break; cands.add(b); } }
+  const out = [];
+  for (const p of cands) { try { const ents = await desktop.fs.readdir(`${p}/.claude/skills`); if (ents.some(e => e.isDirectory || e.isSymbolicLink)) out.push(p); } catch {} }
+  return out;
+}
+
+function banner() {
+  const b = $('#banner'); b.replaceChildren();
+  if (mode === 'demo') {
+    const box = h('div', { class: 'banner' });
+    desktop?.install?.state().then(st => { if (st === 'available' || (st === 'installed' && desktop.install.open)) box.append(h('button', { class: 'b primary', onclick: () => desktop.install[st === 'installed' ? 'open' : 'request']().then(r => r === 'installed' && toast('Устанавливается…')).catch(() => {}) }, st === 'installed' ? 'открыть приложение' : 'установить как приложение')); }).catch(() => {});
+    b.append(box);
+  } else if (perms['full-access'] !== 'granted') {
+    const ta = h('textarea', { id: 'manual', placeholder: 'caveman — коротко и по делу\ngrilling — допрос по плану' }); ta.value = state.manual || '';
+    ta.addEventListener('input', () => { state.manual = ta.value; save(); render(); });
+    b.append(h('div', { class: 'banner' },
+      h('p', { text: 'нужен доступ к файлам: читаю только SKILL.md и пишу свой файл заметок' }),
+      h('button', { class: 'b primary', onclick: grant }, 'разрешить доступ к папке'),
+      h('label', { for: 'manual', class: 'hint', text: 'или вставьте список: по строке «имя — описание»' }), ta));
+  }
+}
+async function grant() {
+  try { perms = await desktop.permissions.request(['full-access', 'menu-bar', 'shortcuts']); } catch { toast('Окно должно быть открыто'); return; }
+  if (perms['full-access'] === 'denied') { desktop.permissions.manage().catch(() => {}); return; }
+  await afterPerms();
+}
+async function afterPerms() {
+  if (perms['full-access'] === 'granted') { await loadState(); banner(); await scan(true); }
+  if (perms['menu-bar'] === 'granted') setupTray();
+  if (perms.shortcuts === 'granted') desktop.globalShortcut.register('CmdOrCtrl+Shift+K', toggle).catch(() => {});
+}
+async function loadState() {
+  try { Object.assign(state, JSON.parse(await desktop.fs.readFile(STATE_FILE, 'utf8'))); } catch {}
+  for (const k of ['notes', 'summaries', 'full']) state[k] ||= {}; state.projects ||= []; state.newKeys ||= [];
+}
+async function toggle() {
+  if (document.visibilityState === 'visible' && document.hasFocus()) { await desktop.window.hide().catch(() => {}); return; }
+  await desktop.window.show().catch(() => {});
+  desktop.window.place({ anchor: 'top_right', margin: 8 }).catch(() => {});
+  $('#q').focus(); $('#q').select();
+}
+function drawIcon(size, tray) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); const u = size / 256;
+  if (!tray) { x.fillStyle = '#1c1c1c'; x.beginPath(); x.roundRect(16 * u, 16 * u, 224 * u, 224 * u, 52 * u); x.fill(); }
+  x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = (tray ? 30 : 22) * u;
+  x.strokeStyle = tray ? '#000' : '#ffa340'; x.beginPath(); x.moveTo(70 * u, 82 * u); x.lineTo(124 * u, 128 * u); x.lineTo(70 * u, 174 * u); x.stroke();
+  x.strokeStyle = tray ? '#000' : '#e8e8e8'; x.beginPath(); x.moveTo(140 * u, 178 * u); x.lineTo(192 * u, 178 * u); x.stroke();
+  return c.toDataURL('image/png');
+}
+function setupTray() { desktop.tray.set({ icon: drawIcon(36, true), toolTip: 'Cmd+Shift+K — показать или спрятать', click: toggle }).catch(() => {}); }
+function applyWindow() {
+  let onTop = false; try { onTop = localStorage.getItem('sn-ontop') === '1'; } catch {}
+  if (onTop && perms.overlay !== 'granted') onTop = false;
+  const base = { width: 380, height: 600, minWidth: 340, minHeight: 360 };
+  const opts = onTop ? { ...base, frame: false, alwaysOnTop: true, dragHeight: 0 } : { ...base, titleBarStyle: 'hiddenInset', dragHeight: 0 };
+  document.body.classList.toggle('inset', !onTop);
+  return desktop.window.setOptions(opts).catch(() => {});
+}
+
+{
+  const eyes = document.querySelectorAll('.pal .eye'), pal = document.querySelector('.pal');
+  const look = (dx, dy) => eyes.forEach(e => e.style.transform = `translate(${dx}px,${dy}px)`);
+  document.addEventListener('pointerover', e => {
+    const n = e.target.closest('.node'); if (!n) { look(0, 0); return; }
+    const a = pal.getBoundingClientRect(), b = n.getBoundingClientRect();
+    look(Math.max(-.6, Math.min(.6, (b.left + 40 - a.left - a.width / 2) / 120)), 0);
+  });
+  
+}
+$('#q').addEventListener('input', e => { query = e.target.value; render(); });
+$('#readall').addEventListener('click', () => { state.newKeys = []; save(); render(); });
+$('#gear').addEventListener('click', () => { const s = $('#settings'); s.hidden = !s.hidden; if (!s.hidden) renderSettings(); });
+$('#refresh').addEventListener('click', () => { if (mode === 'app' && perms['full-access'] === 'granted') scan(false).then(() => status('готово', 2500)); else if (mode === 'app') grant(); else status('в примере папки не читаются', 2500); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && openKey) { const o = document.querySelector('.node.open'); o ? collapse(o) : (openKey = null, render()); return; }
+  if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'f') { e.preventDefault(); $('#q').focus(); $('#q').select(); }
+  else if (k === 'r') { e.preventDefault(); $('#refresh').click(); }
+  else if (k === ',') { e.preventDefault(); $('#gear').click(); }
+});
+
+skills = DEMO_SKILLS; try { Object.assign(state, JSON.parse(localStorage.getItem('sn-state') || '{}')); } catch {}
+state.summaries ||= {}; state.full ||= {}; for (const [k, [sh, fu]] of Object.entries(DEMO_RU)) { state.summaries[k] ||= sh; state.full[k] ||= fu; }
+let hadDemo = false; try { hadDemo = !!localStorage.getItem('sn-state'); } catch {}
+if (!hadDemo && !Object.keys(state.notes).length) state.notes['g|grill-me'] = 'Пример заметки: перед большим планом, чтобы Claude задал все вопросы сразу';
+render(); banner();
+
+const boot = async () => {
+  if (!window.claude?.use) return;
+  sample = await claude.use('sample').catch(() => null);
+  desktop = await claude.use('desktop').catch(() => null);
+  if (desktop?.fs) {
+    mode = 'app'; skills = []; state = { notes: {}, summaries: {}, full: {}, projects: [], known: null, newKeys: [], manual: '' };
+    desktop.app.dock.setIcon(drawIcon(256)).catch(() => {});
+    perms = await desktop.permissions.state().catch(() => ({}));
+    await applyWindow();
+    render(); banner();
+    await afterPerms();
+  } else { banner(); }
+  render();
+};
+boot();
+}
+</script>
