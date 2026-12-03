@@ -75,6 +75,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.node:focus-visi
 .desc::before{content:"# "}
 .node.open .desc{display:block}
 .more{display:grid;gap:4px;margin-top:4px;padding-bottom:4px}
+.card{display:grid;gap:8px;margin:2px 0 4px}
+.card p{margin:0}
+.sec{display:grid;gap:2px}
+.sec>b{font-weight:400;color:var(--claude)}
+.sec>b::before{content:"## "}
+.sec ul{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+.sec li{padding-left:2ch;text-indent:-2ch}
+.sec li::before{content:"· ";color:var(--dim)}
 .cmd{overflow-wrap:anywhere}
 .cmd::before{content:"$ ";color:var(--dim)}
 .path{color:var(--dim);overflow-wrap:anywhere}
@@ -146,14 +154,15 @@ const DEMO = [
   ['modern-web-guidance', 'Search tool for modern web development best practices. MANDATORY: Execute FIRST for all HTML/CSS and clientside JS tasks. Web APIs evolve rapidly and training weights contain obsolete patterns.']
 ];
 const DEMO_PROJ = '~/Projects/cv';
+const FULL_V = 2; // bump when the explainer format changes: older cached explanations are made again
 const DEMO_RU = {
-  'g|caveman': ['Отвечает очень коротко: сразу суть, без лишних слов.', 'Включает «пещерный» стиль: ответ сразу, без воды, но все технические факты сохраняются. Запуск: /caveman или слова «будь короче», «меньше слов». Работает, пока не скажете «stop caveman» или «normal mode».'],
-  'g|find-skills': ['Ищет и ставит новые скиллы, когда нужна новая возможность.', 'Помогает найти и установить скиллы для Claude. Пригодится, когда спрашиваете «как сделать X», «есть ли скилл для X» или хотите научить Claude чему-то новому.'],
-  'g|grill-me': ['Подробно расспрашивает по плану, чтобы его улучшить.', 'Настойчивое интервью, которое доводит план или дизайн до ясности: Claude задаёт вопросы, пока всё не будет решено. Запускается только вручную, командой /grill-me.'],
-  'g|grilling': ['Проверяет план или решение на прочность вопросами.', 'Claude настойчиво расспрашивает о плане, решении или идее, чтобы найти слабые места. Срабатывает, когда хотите проверить свои мысли или просите «устроить допрос».'],
-  'g|impeccable': ['Улучшает дизайн сайтов и приложений: вид, удобство, тексты.', 'Для работы над интерфейсом: сайты, лендинги, панели, формы, настройки, экраны iOS и Android. Разбирает удобство, порядок элементов, сетку, шрифты, цвет, анимацию, тексты и доступность, помогает оформить дизайн-систему. Не для серверного кода.'],
-  'g|modern-web-guidance': ['Подсказывает современные приёмы HTML, CSS и JavaScript.', 'Поиск свежих правил веб-разработки. Claude вызывает его первым в задачах с HTML, CSS и JavaScript в браузере: окна, таблицы, тёмная тема, формы, анимации, скорость, безопасность. Не нужен для сервера, баз данных и скриптов.'],
-  [`p:${DEMO_PROJ}|resume-review`]: ['Проверяет резюме как рекрутер и как система отбора ATS.', 'Разбирает резюме глазами профессионального составителя и системы отбора ATS: оценка от 0 до 100, уровень кандидата, что работает и что нет, главные исправления, пункты «было → стало» и недостающие ключевые слова. Особенно силён для DevOps, SRE и облачных инженеров.']
+  'g|caveman': ['Отвечает очень коротко: сразу суть, без лишних слов.', { about: 'Меняет манеру ответов Claude: сначала суть, без вступлений и пересказа, но все команды, числа и факты остаются. Экономит время на чтение и токены.', can: ['Отвечает сразу по делу, без «Конечно, с радостью помогу»', 'Сохраняет код, команды, пути и ошибки дословно', 'Не теряет «не», «никогда», «только»', 'Держит режим до слов «stop caveman» или «normal mode»', 'Пишет полными фразами в предупреждениях и вопросах к вам'], example: 'Вы пишете: «/caveman почему не собирается проект?» Claude отвечает в две строки: причина и команда для исправления.', cost: 'Бесплатный, ключи и аккаунты не нужны. Лицензия в описании не указана.', verdict: 'Полезен, если раздражают длинные ответы. Не нужен, пока изучаете новую тему: подробные объяснения тогда понятнее.' }],
+  'g|find-skills': ['Ищет и ставит новые скиллы, когда нужна новая возможность.', { about: 'Подсказывает Claude, как искать готовые скиллы в каталоге skills.sh и проверять их перед установкой.', can: ['Ищет скиллы по вашей задаче', 'Сравнивает по числу установок и автору', 'Даёт ссылку и команду установки', 'Предлагает установить найденное', 'Если ничего нет — предлагает сделать свой скилл'], example: 'Вы пишете: «Есть скилл для субтитров YouTube?» Claude ищет в каталоге и показывает 2–3 варианта с оценкой.', cost: 'Бесплатный. Сам поиск идёт через программу npx skills из интернета. Лицензия в описании не указана.', verdict: 'Стоит держать, если часто ищете новые возможности. Совет ставить скиллы без подтверждения лучше не применять.' }],
+  'g|grill-me': ['Подробно расспрашивает по плану, чтобы его улучшить.', { about: 'Кнопка запуска допроса по плану. Сам ничего не делает: передаёт работу скиллу grilling.', can: ['Запускает допрос командой /grill-me', 'Не включается сам по себе', 'Работает только вместе с grilling'], example: 'Вы пишете: «/grill-me хочу сделать бота для заказов». Claude начинает задавать вопросы раундами.', cost: 'Бесплатный, ключи не нужны. Лицензия в описании не указана.', verdict: 'Нужен, только если стоит grilling. Без него не работает.' }],
+  'g|grilling': ['Проверяет план или решение на прочность вопросами.', { about: 'Claude не бросается делать, а сначала задаёт вопросы по плану, пока не останется ничего непонятного.', can: ['Задаёт вопросы раундами, с номерами', 'К каждому вопросу предлагает свой ответ', 'Сначала спрашивает то, от чего зависит остальное', 'Факты проверяет сам, решения оставляет вам', 'Ничего не делает, пока вы не подтвердите итог'], example: 'Вы пишете: «Проверь мой план переезда сайта». Claude задаёт 5 вопросов, вы отвечаете, он задаёт следующие.', cost: 'Бесплатный, ключи не нужны. Лицензия в описании не указана.', verdict: 'Полезен перед большим проектом. В мелких задачах только замедлит.' }],
+  'g|impeccable': ['Улучшает дизайн сайтов и приложений: вид, удобство, тексты.', { about: 'Помогает Claude работать над внешним видом и удобством интерфейсов: от разбора готового экрана до новой дизайн-системы.', can: ['Разбирает удобство и порядок элементов', 'Подбирает шрифты, цвета и отступы', 'Правит тексты на кнопках и экранах', 'Проверяет доступность', 'Добавляет анимацию', 'Описывает дизайн-систему'], example: 'Вы пишете: «Сделай страницу входа аккуратнее». Claude разбирает экран и правит оформление.', cost: 'Лицензия в описании не указана. Сомнение: при первом запуске скачивает программу, проверьте её до установки.', verdict: 'Полезен для сайтов и приложений. Для серверного кода не нужен.' }],
+  'g|modern-web-guidance': ['Подсказывает современные приёмы HTML, CSS и JavaScript.', { about: 'Перед вёрсткой Claude сверяется со свежим справочником, чтобы не писать по устаревшим образцам.', can: ['Ищет современный способ под задачу', 'Подсказывает формы, окна, таблицы, тёмную тему', 'Следит за скоростью и доступностью', 'Даёт запасной вариант для старых браузеров', 'Пишет, какие советы применил'], example: 'Вы пишете: «Сделай всплывающее окно подтверждения». Claude сначала находит современный способ, потом пишет код.', cost: 'Бесплатный. Каждый раз скачивает свежую версию справочника из интернета. Лицензия в описании не указана.', verdict: 'Стоит держать, если делаете сайты. Для серверов, баз данных и скриптов не нужен.' }],
+  [`p:${DEMO_PROJ}|resume-review`]: ['Проверяет резюме как рекрутер и как система отбора ATS.', { about: 'Разбирает резюме двумя взглядами: опытного составителя резюме и программы, которая отсеивает кандидатов.', can: ['Ставит оценку ATS от 0 до 100', 'Определяет уровень кандидата', 'Показывает, что работает и что нет', 'Даёт главные исправления', 'Переписывает пункты «было → стало»', 'Находит недостающие ключевые слова'], example: 'Вы пишете: «Проверь моё резюме на DevOps». Claude даёт оценку, список правок и новые формулировки.', cost: 'Бесплатный, ключи не нужны. Лицензия в описании не указана.', verdict: 'Полезен перед откликами на вакансии, особенно в DevOps и облаках. В других задачах не нужен.' }]
 };
 const DEMO_SKILLS = [
   ...DEMO.map(([name, description]) => ({ key: 'g|' + name, name, description, scope: 'global', group: 'Глобальные', label: 'Глобальный', cmd: name, path: `~/.claude/skills/${name}/SKILL.md` })),
@@ -194,9 +203,10 @@ async function scanDir(dir, meta) {
     if (!(e.isDirectory || e.isSymbolicLink) || e.name.startsWith('.')) continue;
     const p = `${dir}/${e.name}/SKILL.md`;
     try {
-      const f = frontmatter(await desktop.fs.readFile(p, 'utf8'));
+      const txt = await desktop.fs.readFile(p, 'utf8'), f = frontmatter(txt);
       const name = f.name || e.name;
-      out.push({ ...meta, key: meta.keyBase + '|' + name, name, description: f.description || 'Без описания', path: p, cmd: meta.cmdPrefix ? meta.cmdPrefix + ':' + name : name });
+      const body = txt.replace(/^﻿?---\r?\n[\s\S]*?\r?\n---\r?\n?/, '').trim().slice(0, 5000);
+      out.push({ ...meta, key: meta.keyBase + '|' + name, name, description: f.description || 'Без описания', license: f.license || '', body, path: p, cmd: meta.cmdPrefix ? meta.cmdPrefix + ':' + name : name });
     } catch {}
   }
   return out;
@@ -228,20 +238,48 @@ async function scan(auto) {
     if (state.known == null) state.known = keys;
     else { const known = new Set(state.known); const fresh = keys.filter(k => !known.has(k)); state.newKeys = [...new Set([...state.newKeys, ...fresh])].filter(k => keys.includes(k)); state.known = [...new Set([...state.known, ...keys])]; }
     save(); render(); status('');
-    const need = skills.filter(s => !state.full[s.key]);
+    const need = skills.filter(s => !isFull(state.full[s.key]));
     if (need.length && sample) summarize(need, auto);
   } finally { scanning = false; $('#refresh').disabled = false; $('#refresh').classList.remove('spin'); }
+}
+
+const EXPLAIN = `Объясни скиллы Claude Code человеку, который не знает английского и не программист. У каждого скилла ниже есть name, description, иногда license и text — начало его файла SKILL.md.
+Правила: опирайся только на эти данные; не выдумывай возможности, цены и лицензии; отличай то, что делает сам скилл, от возможностей Claude, платформы или чужих сервисов; если в чём-то сомневаешься, прямо скажи. Простой язык, без вступлений, рекламы и повторов, без англицизмов; команды вроде /caveman, названия программ и технологий оставь как есть. Около 100–200 слов на скилл.
+Для каждого скилла верни объект:
+"short" — одна фраза до 90 символов: что делает и когда пригодится;
+"about" — 1–2 предложения: что это, какую задачу решает и как помогает агенту;
+"can" — массив из 5–8 коротких пунктов: что умеет (меньше, если скилл совсем простой);
+"example" — реалистичный пример в Claude Code: «Вы пишете: „…“» и что сделает Claude, 1–2 предложения;
+"cost" — бесплатный или платный, лицензия, нужен ли API-ключ, вход в аккаунт или подписка, скачивает ли что-то из интернета — только то, что видно из данных; чего нет в данных, так и напиши, например «Лицензия не указана»;
+"verdict" — 1–2 предложения: стоит ли ставить, для каких задач полезен и когда не нужен.
+Ответь только JSON-объектом {"<key>": {"short": "...", "about": "...", "can": ["..."], "example": "...", "cost": "...", "verdict": "..."}}.
+
+`;
+const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+function cleanFull(v) {
+  if (!v || !str(v.short, 200)) return null;
+  return { v: FULL_V, short: str(v.short, 200), about: str(v.about, 600), can: (Array.isArray(v.can) ? v.can : []).map(x => str(x, 200)).filter(Boolean).slice(0, 8), example: str(v.example, 500), cost: str(v.cost, 400), verdict: str(v.verdict, 500) };
+}
+const isFull = f => f && typeof f === 'object' && f.v === FULL_V;
+function explainer(f) {
+  const sec = (title, ...kids) => kids.some(Boolean) && h('div', { class: 'sec' }, h('b', { text: title }), ...kids);
+  return h('div', { class: 'card' },
+    f.about && h('p', { text: f.about }),
+    sec('что умеет', f.can.length && h('ul', {}, f.can.map(x => h('li', { text: x })))),
+    sec('пример', f.example && h('p', { text: f.example })),
+    sec('стоимость и лицензия', f.cost && h('p', { text: f.cost })),
+    sec('вердикт', f.verdict && h('p', { text: f.verdict })));
 }
 
 const sampleError = c => ({ not_granted: 'Доступ к Claude не разрешён', rate_limited: 'Лимит запросов, попробуйте позже', session_expired: 'Войдите в Claude заново', sampling_disabled: 'Claude недоступен для аккаунта' }[c] || 'Не получилось, попробуйте ещё раз');
 async function summarize(list) {
   list.forEach(s => s.busy = true); render();
-  for (let i = 0; i < list.length; i += 8) {
-    const part = list.slice(i, i + 8);
-    const items = part.map((s, j) => ({ key: 's' + j, name: s.name, description: s.description.slice(0, 2000) }));
+  for (let i = 0; i < list.length; i += 3) {
+    const part = list.slice(i, i + 3);
+    const items = part.map((s, j) => ({ key: 's' + j, name: s.name, description: s.description.slice(0, 2000), license: s.license || undefined, text: s.body || undefined }));
     try {
-      const out = await sample.json('Переведи описания скиллов Claude Code на простой русский язык для человека, который не знает английского. Для каждого скилла дай "short" — одну фразу до 90 символов: что делает и когда пригодится; и "full" — понятный пересказ всего описания в 2–4 предложениях. Без англицизмов; команды вроде /caveman и названия технологий оставь как есть. Ответь только JSON-объектом {"<key>": {"short": "...", "full": "..."}}.\n\n' + JSON.stringify(items), { modelTier: 'quick' });
-      for (const [j, s] of part.entries()) { const v = out?.['s' + j]; if (v && typeof v.short === 'string') { state.summaries[s.key] = v.short.trim().slice(0, 200); state.full[s.key] = String(v.full || v.short).trim().slice(0, 1500); } }
+      const out = await sample.json(EXPLAIN + JSON.stringify(items));
+      for (const [j, s] of part.entries()) { const v = cleanFull(out?.['s' + j]); if (v) { state.summaries[s.key] = v.short; state.full[s.key] = v; } }
       save();
     } catch (e) { if (e?.code === 'not_granted' || e?.code === 'sampling_disabled') sample = null; if (e?.code !== 'cancelled') toast(sampleError(e?.code)); break; }
     finally { part.forEach(s => s.busy = false); render(); }
@@ -308,7 +346,7 @@ function node(s, last, globals, projNames) {
       dup && h('span', { class: 'tag dup', title: s.scope === 'project' ? 'Внутри проекта эта версия перекрывает глобальную' : 'В проекте есть своя версия, она там главнее', text: '[в двух местах]' }),
     ),
     note && h('div', { class: 'note', text: note }),
-    h('div', { class: 'desc', text: ru || (s.busy ? 'перевожу на русский…' : s.description) }));
+    h('div', { class: 'desc', text: ru || (s.busy ? 'объясняю…' : s.description) }));
   el.addEventListener('click', e => { if (e.target.closest('button,textarea')) return; if (open) { if (e.target.closest('.line')) collapse(el); return; } expand(s.key); });
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === el) open ? collapse(el) : expand(s.key); });
   if (open) {
@@ -316,12 +354,12 @@ function node(s, last, globals, projNames) {
     ta.addEventListener('input', () => { if (ta.value.trim()) state.notes[s.key] = ta.value; else delete state.notes[s.key]; save(); });
     ta.addEventListener('change', render);
     const acts = h('div', { class: 'acts' }, copy,
-      sample && h('button', { class: 'b', onclick: () => summarize([s]) }, s.busy ? 'перевожу…' : ru ? 'перевести заново' : 'перевести на русский'),
+      sample && h('button', { class: 'b', onclick: () => summarize([s]) }, s.busy ? 'объясняю…' : ru ? 'объяснить заново' : 'объяснить'),
       mode === 'app' && perms['full-access'] === 'granted' && s.path && h('button', { class: 'b', onclick: () => desktop.shell.showItemInFolder(s.path).catch(() => toast('Не удалось открыть Finder')) }, 'в finder'),
       h('button', { class: 'b', onclick: () => collapse(el) }, 'свернуть'));
     if (s.busy) acts.children[1].disabled = true;
     el.append(h('div', { class: 'more' },
-      ru && h('div', { class: 'desc', text: state.full[s.key] || ru }),
+      isFull(state.full[s.key]) ? explainer(state.full[s.key]) : ru && h('div', { class: 'desc', text: typeof state.full[s.key] === 'string' ? state.full[s.key] : ru }),
       h('div', { class: 'cmd', text: '/' + s.cmd }),
       s.path && h('div', { class: 'path', text: shortPath(s.path) }),
       ta, acts));
@@ -446,7 +484,7 @@ document.addEventListener('keydown', e => {
 });
 
 skills = DEMO_SKILLS; try { Object.assign(state, JSON.parse(localStorage.getItem('sn-state') || '{}')); } catch {}
-state.summaries ||= {}; state.full ||= {}; for (const [k, [sh, fu]] of Object.entries(DEMO_RU)) { state.summaries[k] ||= sh; state.full[k] ||= fu; }
+state.summaries ||= {}; state.full ||= {}; for (const [k, [sh, fu]] of Object.entries(DEMO_RU)) { state.summaries[k] ||= sh; if (!isFull(state.full[k])) state.full[k] = { v: FULL_V, short: sh, ...fu }; }
 let hadDemo = false; try { hadDemo = !!localStorage.getItem('sn-state'); } catch {}
 if (!hadDemo && !Object.keys(state.notes).length) state.notes['g|grill-me'] = 'Пример заметки: перед большим планом, чтобы Claude задал все вопросы сразу';
 render(); banner();
